@@ -1,4 +1,8 @@
-file(GLOB_RECURSE app_sources CONFIGURE_DEPENDS
+# NOTE: CONFIGURE_DEPENDS must NOT be used here. ESP-IDF evaluates component
+# CMakeLists in script mode during build_properties generation, where
+# CONFIGURE_DEPENDS is invalid ("CONFIGURE_DEPENDS is invalid for script and
+# find package modes") and breaks every target's configure step.
+file(GLOB_RECURSE app_sources
     "${CMAKE_SOURCE_DIR}/main/*.c"
     "${CMAKE_SOURCE_DIR}/main/core/esp_comm_manager.c"
     "${CMAKE_SOURCE_DIR}/main/core/universal_ir.c"
