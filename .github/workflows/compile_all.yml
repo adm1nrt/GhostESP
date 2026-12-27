@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - Development-deki
-      - feature/m5stack-sticks3
-      - build/sticks3-diagnostic-ready
   pull_request:
   workflow_dispatch:
     inputs:
