@@ -51,9 +51,9 @@ static esp_err_t pm1_gpio_output(uint8_t pin, bool level)
 
     esp_err_t ret = pm1_update(0x16, func_mask, 0x00); /* GPIO function */
     if (ret != ESP_OK) return ret;
-    ret = pm1_update(0x13, bit, 0x00);                 /* push-pull */
-    if (ret != ESP_OK) return ret;
     ret = pm1_update(0x10, bit, bit);                  /* output mode */
+    if (ret != ESP_OK) return ret;
+    ret = pm1_update(0x13, bit, 0x00);                 /* push-pull */
     if (ret != ESP_OK) return ret;
     return pm1_update(0x11, bit, level ? bit : 0x00);  /* output latch */
 }
