@@ -22,6 +22,9 @@ void joystick_init(joystick_t *joystick, int pin, uint32_t hold_lim,
   joystick->hold_init = 0;
   joystick->deep_sleep_triggered = false;
 
+  /* Negative pins represent deliberately unused directions on two-button boards. */
+  if (pin < 0) return;
+
 #ifdef CONFIG_USE_IO_EXPANDER
   if (io_expander_initialized && pin >= 0 && pin <= 7) {
     return;
@@ -90,6 +93,7 @@ esp_err_t joystick_io_expander_init(void)
 bool joystick_is_held(joystick_t *joystick) { return joystick->isheld; }
 
 bool joystick_get_button_state(joystick_t *joystick) {
+  if (!joystick || joystick->pin < 0) return false;
 #ifdef CONFIG_USE_IO_EXPANDER
   if (io_expander_initialized) {
     if (joystick->pin == 7) {

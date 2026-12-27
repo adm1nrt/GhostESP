@@ -12,6 +12,7 @@
 #include "core/memory_debug.h"
 #include "managers/ap_manager.h"
 #include "managers/display_manager.h"
+#include "managers/sticks3_boot_audio.h"
 #include "managers/ghostchi_manager.h"
 #include "managers/ghostchi_mood.h"
 #include "managers/haptic_manager.h"
@@ -1212,6 +1213,16 @@ void app_main(void) {
     }
 #endif
 #endif
+#endif
+#ifdef CONFIG_BUILD_CONFIG_TEMPLATE
+    if (strcmp(CONFIG_BUILD_CONFIG_TEMPLATE, "M5Stack StickS3") == 0) {
+        ESP_LOGI(TAG, "StickS3 boot diagnostic: enabling PM1/L3B and playing startup chime");
+        esp_err_t sticks3_audio_ret = sticks3_boot_audio_init_and_play();
+        if (sticks3_audio_ret != ESP_OK) {
+            ESP_LOGW(TAG, "StickS3 boot audio diagnostic failed: %s",
+                     esp_err_to_name(sticks3_audio_ret));
+        }
+    }
 #endif
     ESP_LOGI(TAG, "Initializing display manager");
     MEASURE_INIT_RAM("Display Manager", display_manager_init() );
