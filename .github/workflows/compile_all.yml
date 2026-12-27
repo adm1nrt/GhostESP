@@ -1,6 +1,9 @@
 name: Compile Ghost ESP
 
 on:
+  push:
+    branches:
+      - feature/m5stack-sticks3
   pull_request:
   workflow_dispatch:
     inputs:
