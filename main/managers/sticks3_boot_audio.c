@@ -7,6 +7,7 @@
 #include "driver/gpio.h"
 #include "driver/i2s_std.h"
 #include "esp_log.h"
+#include "esp_rom_sys.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "lvgl_i2c/i2c_manager.h"
@@ -23,12 +24,16 @@ static const char *TAG = "StickS3Boot";
 
 static esp_err_t pm1_read(uint8_t reg, uint8_t *value)
 {
-    return lvgl_i2c_read(STICKS3_I2C_PORT, STICKS3_PM1_ADDR, reg, value, 1);
+    esp_err_t ret = lvgl_i2c_read(STICKS3_I2C_PORT, STICKS3_PM1_ADDR, reg, value, 1);
+    esp_rom_delay_us(500); /* M5PM1 requires a short I2C read guard interval. */
+    return ret;
 }
 
 static esp_err_t pm1_write(uint8_t reg, uint8_t value)
 {
-    return lvgl_i2c_write(STICKS3_I2C_PORT, STICKS3_PM1_ADDR, reg, &value, 1);
+    esp_err_t ret = lvgl_i2c_write(STICKS3_I2C_PORT, STICKS3_PM1_ADDR, reg, &value, 1);
+    esp_rom_delay_us(500); /* M5PM1 write-cycle guard interval. */
+    return ret;
 }
 
 static esp_err_t pm1_update(uint8_t reg, uint8_t mask, uint8_t value)
@@ -149,10 +154,27 @@ esp_err_t sticks3_boot_audio_init_and_play(void)
         return ret;
     }
 
+    /* M5PM1 may be in its low-power state. A START/STOP address probe is the
+     * wake signal documented by M5Stack; give the controller time to wake. */
+    ret = lvgl_i2c_write(STICKS3_I2C_PORT, STICKS3_PM1_ADDR,
+                         I2C_NO_REG, NULL, 0);
+    esp_rom_delay_us(10000);
+    if (ret != ESP_OK) {
+        ESP_LOGW(TAG, "M5PM1 wake probe returned %s; trying register read",
+                 esp_err_to_name(ret));
+    }
+
     uint8_t pm1_id = 0;
     ret = pm1_read(0x00, &pm1_id);
     if (ret != ESP_OK) {
-        ESP_LOGE(TAG, "M5PM1 at 0x6E not responding: %s",
+        vTaskDelay(pdMS_TO_TICKS(800));
+        ret = lvgl_i2c_write(STICKS3_I2C_PORT, STICKS3_PM1_ADDR,
+                             I2C_NO_REG, NULL, 0);
+        esp_rom_delay_us(10000);
+        if (ret == ESP_OK) ret = pm1_read(0x00, &pm1_id);
+    }
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "M5PM1 at 0x6E not responding after wake/retry: %s",
                  esp_err_to_name(ret));
         return ret;
     }
