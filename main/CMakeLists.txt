@@ -1,4 +1,4 @@
-file(GLOB_RECURSE app_sources 
+file(GLOB_RECURSE app_sources CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/main/*.c"
     "${CMAKE_SOURCE_DIR}/main/core/esp_comm_manager.c"
     "${CMAKE_SOURCE_DIR}/main/core/universal_ir.c"
