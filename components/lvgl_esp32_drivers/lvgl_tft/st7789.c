@@ -81,6 +81,32 @@ void st7789_init(void)
         {0, {0}, 0xff},
     };
 
+    /* M5Stack StickS3 panel values follow M5GFX's ST7789 panel driver.
+     * Its glass is ST7789P3-compatible; use the known M5Stack rail timing and
+     * voltage/gamma setup instead of the unrelated generic ILI9341 sequence. */
+    static const lcd_init_cmd_t sticks3_init_cmds[] = {
+        {ST7789_MADCTL, {0x00}, 1},
+        {ST7789_COLMOD, {0x55}, 1},
+        {ST7789_GCTRL, {0x35}, 1},
+        {ST7789_VCOMS, {0x28}, 1},
+        {ST7789_LCMCTRL, {0x0c}, 1},
+        {ST7789_VDVVRHEN, {0x01, 0xff}, 2},
+        {ST7789_VRHS, {0x10}, 1},
+        {ST7789_VDVSET, {0x20}, 1},
+        {ST7789_PWCTRL1, {0xa4, 0xa1}, 2},
+        {ST7789_RAMCTRL, {0x00, 0xc0}, 2},
+        {ST7789_PVGAMCTRL, {0xd0, 0x00, 0x02, 0x07, 0x0a, 0x28, 0x32, 0x44, 0x42, 0x06, 0x0e, 0x12, 0x14, 0x17}, 14},
+        {ST7789_NVGAMCTRL, {0xd0, 0x00, 0x02, 0x07, 0x0a, 0x28, 0x31, 0x54, 0x47, 0x0e, 0x1c, 0x17, 0x1b, 0x1e}, 14},
+        {ST7789_SLPOUT, {0}, 0x80},
+        {ST7789_NORON, {0}, 0},
+        {ST7789_INVON, {0}, 0},
+        {ST7789_CASET, {0x00, 0x00, 0x00, 0xef}, 4},
+        {ST7789_RASET, {0x00, 0x00, 0x01, 0x3f}, 4},
+        {ST7789_RAMWR, {0}, 0},
+        {ST7789_DISPON, {0}, 0x80},
+        {0, {0}, 0xff},
+    };
+
     static const lcd_init_cmd_t st7789_generic_init_cmds[] = {
         {0xCF, {0x00, 0x83, 0X30}, 3},
         {0xED, {0x64, 0x03, 0X12, 0X81}, 4},
@@ -114,6 +140,7 @@ void st7789_init(void)
 
     bool use_clean_st7789_init = false;
     bool nm_cyd_c5_panel = false;
+    bool sticks3_panel = false;
 #ifdef CONFIG_USE_TDECK
     use_clean_st7789_init = true;
 #elif defined(CONFIG_CROWPANEL_ADVANCE_SMALL_SPI_LCD)
@@ -122,12 +149,13 @@ void st7789_init(void)
     use_clean_st7789_init = true;
 #elif defined(CONFIG_BUILD_CONFIG_TEMPLATE)
     nm_cyd_c5_panel = strcmp(CONFIG_BUILD_CONFIG_TEMPLATE, "NM-CYD-C5") == 0;
-    use_clean_st7789_init = nm_cyd_c5_panel;
+    sticks3_panel = strcmp(CONFIG_BUILD_CONFIG_TEMPLATE, "M5Stack StickS3") == 0;
+    use_clean_st7789_init = nm_cyd_c5_panel || sticks3_panel;
 #endif
 
-    const lcd_init_cmd_t *st7789_init_cmds = use_clean_st7789_init
-        ? st7789_clean_init_cmds
-        : st7789_generic_init_cmds;
+    const lcd_init_cmd_t *st7789_init_cmds = sticks3_panel
+        ? sticks3_init_cmds
+        : (use_clean_st7789_init ? st7789_clean_init_cmds : st7789_generic_init_cmds);
 
     //Initialize non-SPI GPIOs
 #if ESP_IDF_VERSION < ESP_IDF_VERSION_VAL(5,0,0)
